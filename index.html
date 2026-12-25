@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Demo de un agente de IA personal que pide permiso antes de actuar.">
+<link rel="icon" href="data:,">
+<title>Mi Agente IA</title>
+<style>
+:root { --oro:#C8920A; --claro:#F5C842; --negro:#111; --d2:#1a1a1a; --d3:#222; --d4:#2c2c2c; --d5:#3a3a3a; --texto:#f0f0f0; --suave:#a3a3a3; --rojo:#f09595; --verde:#97c459; --azul:#85b7eb }
+* { box-sizing:border-box; margin:0; padding:0 } [hidden] { display:none !important }
+body { background:var(--negro); color:var(--texto); font:16px/1.5 'Segoe UI',system-ui,sans-serif; min-height:100vh }
+button,input,select,textarea { font:inherit; color:inherit } button { cursor:pointer }
+:focus-visible { outline:2px solid var(--claro); outline-offset:2px }
+.suave { color:var(--suave) } .mini { font-size:14px }
+.btn { border-radius:7px; border:1px solid var(--d5); background:transparent; color:var(--texto); padding:9px 17px; font-weight:600; font-size:15px }
+.btn:hover { border-color:var(--oro); color:var(--claro) } .btn.oro { background:var(--oro); border-color:var(--oro); color:#111; font-weight:700 } .btn.oro:hover { background:#E8A800; color:#111 }
+.marca { font-weight:900; letter-spacing:2px; font-size:20px } .marca span { color:var(--oro) }
+input,select,textarea { background:var(--negro); border:1px solid var(--d5); border-radius:7px; padding:10px 13px } input::placeholder { color:#858585 }
+/* Entrada */
+#entrada { min-height:100vh; display:grid; place-items:center; padding:20px }
+.puerta { display:grid; grid-template-columns:1fr 1fr; max-width:900px; width:100%; background:var(--d2); border:1px solid var(--d4); border-radius:14px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.5) }
+.puerta > div { padding:42px } .puerta > div:first-child { background:var(--negro); border-right:1px solid var(--d4) }
+.puerta .marca { font-size:42px; line-height:1.1 } .raya { width:44px; height:4px; background:var(--oro); border-radius:2px; margin:14px 0 }
+.puerta ul { list-style:none; margin-top:34px; display:grid; gap:11px } .puerta li { color:var(--suave); display:flex; gap:11px; align-items:center } .puerta li::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--oro); flex:none }
+.modos { display:grid; grid-template-columns:1fr 1fr; background:var(--negro); border:1px solid var(--d4); border-radius:9px; overflow:hidden; margin:20px 0 }
+.modos button { background:none; border:0; border-bottom:3px solid transparent; padding:13px 8px; color:var(--suave); font-weight:700 } .modos button[aria-pressed=true] { background:var(--d2); border-color:var(--oro); color:var(--texto) }
+.nota { background:rgba(200,146,10,.09); border:1px solid rgba(200,146,10,.3); border-radius:8px; padding:11px 14px; font-size:14px; color:#cfc7b4 }
+#entrar { width:100%; padding:13px; margin-bottom:16px }
+/* Portal */
+.barra { position:sticky; top:0; z-index:5; background:var(--negro); border-bottom:1px solid var(--d4); display:flex; align-items:center; gap:22px; padding:10px 24px; flex-wrap:wrap } nav { flex:1; display:flex; gap:4px }
+nav button { background:none; border:0; border-radius:7px; padding:8px 14px; color:var(--suave); font-weight:600 } nav button[aria-current=true] { background:var(--d3); color:var(--claro) }
+.chip { font-size:14px; padding:4px 13px; border-radius:20px; background:var(--d3); border:1px solid var(--d5); color:var(--claro) }
+main { max-width:1240px; margin:0 auto; padding:24px; display:grid; gap:18px }
+h1 { font-size:26px; line-height:1.25 } h2 { font-size:17px } .fila { display:flex; gap:12px; align-items:center; flex-wrap:wrap } .fila > :first-child { flex:1; min-width:220px }
+.cifras { display:grid; grid-template-columns:repeat(4,1fr); gap:12px } .cifra { background:var(--d2); border:1px solid var(--d4); border-left:4px solid var(--c,var(--oro)); border-radius:9px; padding:14px 18px; color:var(--suave); font-size:15px } .cifra b { display:block; font-size:34px; line-height:1.1; color:var(--c,var(--texto)) }
+.caja { background:var(--d2); border:1px solid var(--d4); border-radius:11px; overflow:hidden; min-width:0 } .caja > h2 { padding:12px 18px; background:#151515; border-bottom:1px solid var(--d4); color:var(--claro) } .dentro { padding:16px 18px }
+#orden { display:flex; gap:10px } #orden input { flex:1; min-width:0; font-size:18px; padding:12px 16px } .ideas { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px } .ideas .btn { font-size:14px; padding:5px 12px; font-weight:500; border-radius:20px }
+#respuesta { margin-top:16px; border-top:1px solid var(--d4); padding-top:14px } #respuesta p { white-space:pre-wrap; margin-top:6px } .pasos { list-style:none; display:grid; gap:5px } .pasos li { color:var(--suave); font-size:15px } .pasos li::before { content:"✓"; color:var(--verde); font-weight:700; margin-right:9px } .pasos li.espera::before { content:"●"; color:var(--claro) } .pasos li.no::before { content:"✕"; color:var(--rojo) }
+table { width:100%; border-collapse:collapse } th { text-align:left; font-size:14px; color:var(--suave); font-weight:600; padding:9px 18px; border-bottom:1px solid var(--d4) } td { padding:11px 18px; border-bottom:1px solid var(--d4); overflow-wrap:anywhere } tr:last-child td { border:0 } tbody tr:hover { background:var(--d3) } td .btn { padding:5px 13px; font-size:14px } td .btn.oro { white-space:nowrap }
+.sello { display:inline-block; font-size:13px; font-weight:700; padding:2px 10px; border-radius:20px; border:1px solid; white-space:nowrap } .porAprobar { color:var(--claro) } .aprobada { color:var(--verde) } .rechazada { color:var(--rojo) }
+.tres { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; align-items:start } .col { display:grid; gap:14px; min-width:0 } .lista { list-style:none } .lista li { padding:8px 0; border-top:1px solid var(--d4); display:flex; gap:12px; overflow-wrap:anywhere } .lista li:first-child { border:0 } .lista b { color:var(--claro); font-variant-numeric:tabular-nums } .lista .t { flex:1; min-width:0 } .lista .t small { display:block; color:var(--suave); font-size:14px } .hecha { text-decoration:line-through; color:var(--suave) }
+details { border-top:1px solid var(--d4); padding:9px 0 } details:first-child { border:0 } summary { cursor:pointer; font-weight:600 } pre { font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--negro); border-radius:8px; padding:12px 14px; margin-top:8px }
+.nuevo { animation:n 5s ease-out } @keyframes n { 0%,55% { background:rgba(200,146,10,.45) } }
+.dos { display:grid; grid-template-columns:1fr 1.5fr; gap:16px; align-items:start } label { display:block; color:var(--suave); font-size:15px; margin-bottom:12px } label input,label textarea,label select { display:block; width:100%; margin-top:4px; color:var(--texto); font-size:16px } textarea { min-height:190px; resize:vertical; line-height:1.5 }
+.etapa { display:grid; grid-template-columns:52px 1fr; gap:16px } .etapa > b { width:46px; height:46px; border-radius:50%; background:var(--oro); color:#111; display:grid; place-items:center; font-size:20px } .etapa blockquote { background:var(--negro); border-left:3px solid var(--oro); border-radius:0 8px 8px 0; padding:12px 16px; margin:10px 0; white-space:pre-wrap; overflow-wrap:anywhere }
+@media (prefers-reduced-motion:reduce) { .nuevo { animation:none; background:rgba(200,146,10,.3) } }
+@media (max-width:860px) { .puerta,.tres,.dos { grid-template-columns:1fr } .cifras { grid-template-columns:1fr 1fr } .puerta > div { padding:28px } main { padding:16px } .barra { padding:10px 16px; gap:8px } nav { order:9; flex-basis:100% } nav button { padding:8px 10px } .modulo { display:none } th,td { padding:9px 10px } }
+</style>
+</head>
+<body>
+<div id="entrada"><div class="puerta">
+  <div><div class="marca">MI <span>AGENTE</span></div><div class="raya"></div><p class="suave">Un asistente personal que pide permiso antes de actuar</p>
+    <ul><li>Prepara respuestas a tus correos</li><li>Lleva tu agenda del día</li><li>Organiza las tareas de la casa</li><li>Encuentra tus documentos</li><li>Tú apruebas cada cambio</li></ul></div>
+  <div><h1>Entrar al portal</h1>
+    <div class="modos"><button id="modoDemo" aria-pressed="true">Demo</button><button id="modoCarpeta" aria-pressed="false">Mi carpeta</button></div>
+    <button class="btn oro" id="entrar">Probar la demo</button>
+    <p class="nota" id="notaModo" role="status"></p>
+    <input type="file" id="selector" webkitdirectory multiple hidden></div>
+</div></div>
+<div id="portal" hidden>
+  <div class="barra"><div class="marca">MI <span>AGENTE</span></div>
+    <nav><button data-ir="panel">Panel</button><button data-ir="construccion">Cómo se hizo</button></nav>
+    <span class="chip" id="chip" role="status"></span><button class="btn" id="reiniciar">Reiniciar</button><button class="btn" id="salir">Salir</button></div>
+  <main id="vista"></main>
+</div>
+<script>
+"use strict";
+/* ---------- 1. Datos de ejemplo ---------- */
+const fechaISO = (mas = 0) => { const d = new Date(); d.setDate(d.getDate() + mas); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const ejemplo = () => ({
+  agenda: [{ fecha: fechaISO(), hora: "09:30", texto: "Reunión con el equipo" }, { fecha: fechaISO(), hora: "17:00", texto: "Recoger el paquete" }, { fecha: fechaISO(2), hora: "16:00", texto: "Grabar el video" }],
+  pendientes: [{ texto: "Pagar la luz" }, { texto: "Arreglar la puerta del armario" }], compras: [{ texto: "Leche" }, { texto: "Pan" }],
+  correos: [
+    { id: "marta", quien: "Marta Gómez", para: "marta@example.com", asunto: "Reunión del jueves", texto: "¿Puedes confirmar si asistes a la reunión del jueves a las 11:00? Necesito reservar la sala.", respuesta: "Hola, Marta:\n\nSí, asisto a la reunión del jueves a las 11:00.\n\nSaludos" },
+    { id: "taller", quien: "Taller Rivera", para: "taller@example.com", asunto: "Tu bicicleta está lista", texto: "Tu bicicleta está lista. Puedes recogerla de lunes a viernes, de 9:00 a 18:00.", respuesta: "Hola:\n\nGracias por avisar. Paso a recoger la bicicleta esta semana.\n\nSaludos" }],
+  borradores: [], documentos: [{ nombre: "Garantía de la lavadora", texto: "Compra: 12 de marzo\nDuración: 3 años\nServicio técnico: servicio@example.com\nPara reclamar hace falta la factura." }, { nombre: "Ideas para el video", texto: "Mostrar el resultado al principio.\nExplicar qué es un agente.\nAprobar un correo en pantalla." }],
+  acciones: [], siguiente: 1 });
+const IDEAS = ["¿Qué tengo para hoy?", "Responde el correo de Marta", "Agrega café a la compra", "Agenda dentista mañana a las 10:00", "Busca la garantía de la lavadora"];
+
+/* ---------- 2. El agente de la demo: reglas fijas, no es IA real ---------- */
+const simple = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const mayuscula = t => t[0].toUpperCase() + t.slice(1);
+function pensar(pedido) {
+  const t = simple(pedido); let m;
+  const original = (inicio, texto) => { const i = t.indexOf(texto, inicio); return mayuscula(t.length === pedido.length ? pedido.slice(i, i + texto.length) : texto); };
+  if (/\b(responde|responder|contesta|contestar|respuesta)\b/.test(t)) {
+    const c = datos.correos.find(c => t.includes(simple(c.quien).split(" ")[0]) || t.includes(simple(c.quien).split(" ")[1]));
+    if (!c) return { pasos: ["Revisó la lista de correos"], texto: "¿A quién quieres responder? Tienes correos de " + datos.correos.map(c => c.quien).join(" y ") + "." };
+    return { pasos: ["Revisó la lista de correos", "Leyó el correo de " + c.quien, "Escribió una respuesta"], accion: { modulo: "Correo", titulo: "Responder a " + c.quien, campos: { para: c.para, asunto: "Re: " + c.asunto, mensaje: c.respuesta }, correo: c.id } };
+  }
+  if ((m = t.match(/(?:agrega|anade|apunta|anota)\s+(.+?)\s+(?:a|en)\s+(?:la\s+|los\s+|mi\s+|mis\s+)?(?:lista\s+de\s+)?(?:las\s+)?(compras?|pendientes?)\b/))) {
+    const lista = m[2].startsWith("compra") ? "compras" : "pendientes", texto = original(m.index + m[0].indexOf(" "), m[1]);
+    return { pasos: ["Leyó la lista de " + lista], accion: { modulo: "Hogar", titulo: `Agregar ${texto.toLowerCase()} a ${lista}`, campos: { lista, texto } } };
+  }
+  if ((m = t.match(/agenda(?:r|me)?\s+(.+?)\s+(?:para\s+)?(hoy|manana)\s+a\s+las?\s+(\d{1,2})(?::(\d{2}))?/)) && +m[3] < 24 && +(m[4] || 0) < 60) {
+    const texto = original(m.index + m[0].indexOf(" "), m[1]);
+    return { pasos: ["Consultó la agenda"], accion: { modulo: "Agenda", titulo: "Crear la cita " + texto.toLowerCase(), campos: { cita: texto, fecha: fechaISO(m[2] === "manana" ? 1 : 0), hora: m[3].padStart(2, "0") + ":" + (m[4] || "00") } } };
+  }
+  if (/\b(busca|buscar|encuentra|garantia|documentos?)\b/.test(t)) {
+    const palabras = t.split(/\W+/).filter(p => p.length > 3 && !["busca", "buscar", "encuentra", "documento", "documentos"].includes(p));
+    const d = datos.documentos.find(d => palabras.some(p => simple(d.nombre + " " + d.texto).includes(p)));
+    return { pasos: ["Buscó en tus documentos"], texto: d ? `Lo encontré en "${d.nombre}":\n${d.texto}` : "No encontré un documento sobre eso." };
+  }
+  if (/\bcorreos?\b/.test(t)) return { pasos: ["Revisó la lista de correos"], texto: datos.correos.map(c => `${c.quien}: ${c.asunto}`).join("\n") };
+  if (/\b(hoy|dia|pendientes?|compras?|agenda)\b/.test(t)) {
+    const e = datos.agenda.filter(e => !e.fecha || e.fecha === fechaISO()).sort((a, b) => a.hora.localeCompare(b.hora));
+    return { pasos: ["Consultó la agenda", "Consultó las listas de la casa"], texto: (e.map(e => `${e.hora}  ${e.texto}`).join("\n") || "Sin citas para hoy") + `\n\nPendientes: ${datos.pendientes.map(p => p.texto).join(", ")}\nCompras: ${datos.compras.map(p => p.texto).join(", ")}` };
+  }
+  return { pasos: [], texto: "Esta demo solo entiende frases como las de ejemplo. Con la carpeta y Claude puedes pedirlo con tus palabras." };
+}
+function ejecutar(a) { // Solo se llama después de pulsar Aprobar.
+  const c = a.campos;
+  if (a.modulo === "Correo") datos.borradores = [...datos.borradores.filter(b => b.id !== a.correo), { id: a.correo, nombre: a.titulo, texto: `Para: ${c.para}\nAsunto: ${c.asunto}\n\n${c.mensaje}` }];
+  if (a.modulo === "Hogar") datos[c.lista].push({ texto: c.texto });
+  if (a.modulo === "Agenda") datos.agenda.push({ fecha: c.fecha, hora: c.hora, texto: c.cita });
+}
+
+/* ---------- 3. Mi carpeta: lee los archivos del agente real, sin cambiarlos ---------- */
+const LISTAS = ["agenda.md", "compras.md", "pendientes.md"], CARPETAS = ["correos", "borradores", "documentos"];
+async function leerCarpeta(raiz) {
+  const a = {}, falta = e => { if (e.name !== "NotFoundError") throw e; };
+  for (const n of LISTAS) try { a[n] = await (await (await raiz.getFileHandle(n)).getFile()).text(); } catch (e) { falta(e); }
+  for (const n of CARPETAS) try {
+    for await (const [f, h] of (await raiz.getDirectoryHandle(n)).entries()) if (h.kind === "file" && /\.(md|txt)$/i.test(f)) a[n + "/" + f] = await (await h.getFile()).text();
+  } catch (e) { falta(e); }
+  return a;
+}
+async function leerSeleccion(archivos) {
+  const a = {};
+  for (const f of archivos) { const r = f.webkitRelativePath.split("/").slice(1).join("/"); if (LISTAS.includes(r) || (CARPETAS.includes(r.split("/")[0]) && /^[^/]+\/[^/]+\.(md|txt)$/i.test(r))) a[r] = await f.text(); }
+  return a;
+}
+function entender(a) {
+  if (!LISTAS.some(n => n in a)) throw new Error("vacia");
+  const base = r => r.split("/")[1].replace(/\.[^.]+$/, ""), titulo = r => mayuscula(base(r).replaceAll("-", " "));
+  const lista = n => [...(a[n] || "").matchAll(/^\s*[-*]\s+\[([ xX])\]\s+(.+)$/gm)].map(m => ({ texto: m[2].trim(), hecha: m[1] !== " " }));
+  const de = c => Object.keys(a).filter(r => r.startsWith(c + "/") && !r.endsWith("/LEEME.txt")).sort().map(r => ({ id: base(r), nombre: titulo(r), texto: a[r].trim() }));
+  return { agenda: [...(a["agenda.md"] || "").matchAll(/^\s*[-*]\s+(?:(\d{4}-\d{2}-\d{2})\s+)?(\d{1,2}:\d{2})\s+(.+)$/gm)].map(m => ({ fecha: m[1] || "", hora: m[2].padStart(5, "0"), texto: m[3].trim() })),
+    pendientes: lista("pendientes.md"), compras: lista("compras.md"), borradores: de("borradores"), documentos: de("documentos"), acciones: [],
+    correos: de("correos").map(c => ({ ...c, quien: (c.texto.match(/^De:\s*([^<\n]+)/m)?.[1] || c.nombre).trim(), asunto: (c.texto.match(/^Asunto:\s*(.+)$/m)?.[1] || "").trim() })) };
+}
+
+/* ---------- 4. Pantalla ---------- */
+const $ = id => document.getElementById(id), CLAVE = "mi-agente-demo";
+let datos, modo = "demo", ruta = "panel", ultima = null, vistos = null, carpeta = null, reloj, huella = "", filtro = { texto: "", estado: "" };
+// Todo entra como texto. Así un correo nunca puede ejecutar código en la página.
+function el(etiqueta, props = {}, ...hijos) {
+  const e = document.createElement(etiqueta);
+  for (const [k, v] of Object.entries(props)) k === "clase" ? e.className = v : k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...hijos.flat().filter(h => h !== null && h !== undefined && h !== false)); return e;
+}
+const ESTADOS = { porAprobar: "Por aprobar", aprobada: "Aprobada", rechazada: "Rechazada" };
+const caja = (titulo, ...c) => el("section", { clase: "caja" }, el("h2", {}, titulo), el("div", { clase: "dentro" }, ...c));
+const boton = (texto, onclick, clase = "") => el("button", { clase: "btn " + clase, type: "button", onclick }, texto);
+const sello = e => el("span", { clase: "sello " + e }, ESTADOS[e]);
+function guardar() { if (modo === "demo") try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch { /* La demo funciona aunque no se pueda guardar. */ } }
+
+function verPanel() {
+  const ahora = new Set(), marca = (clave, e) => { ahora.add(clave); if (vistos && !vistos.has(clave)) e.classList.add("nuevo"); return e; };
+  const hoy = fechaISO(), orden = (x, y) => (x.fecha + x.hora).localeCompare(y.fecha + y.hora), sinHacer = l => l.filter(t => !t.hecha).length;
+  const deHoy = datos.agenda.filter(e => !e.fecha || e.fecha === hoy).sort((x, y) => x.hora.localeCompare(y.hora)), luego = datos.agenda.filter(e => e.fecha > hoy).sort(orden);
+  const lista = (filas, vacio) => filas.length ? el("ul", { clase: "lista" }, filas) : el("p", { clase: "suave" }, vacio);
+  const tarea = l => t => marca(l + t.texto + !!t.hecha, el("li", {}, el("span", { clase: "t" + (t.hecha ? " hecha" : "") }, t.texto)));
+  const porAprobar = datos.acciones.filter(a => a.estado === "porAprobar").length;
+  const cifra = (n, t, color) => el("div", { clase: "cifra", style: "--c:" + color }, el("b", {}, String(n)), t);
+  const abiertos = new Set([...document.querySelectorAll("details[open]")].map(d => d.dataset.k));
+  const plegar = tipo => x => { const k = tipo + x.nombre, e = el("details", { open: abiertos.has(k) }, el("summary", {}, x.nombre), el("pre", {}, x.texto)); e.dataset.k = k; return marca(k + x.texto, e); };
+  const vista = [
+    el("div", {}, el("h1", {}, "Tu día"), el("p", { clase: "suave" }, mayuscula(new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" })))),
+    el("div", { clase: "cifras" }, modo === "demo" ? cifra(porAprobar, "por aprobar", "var(--claro)") : cifra(datos.correos.length, "correos recibidos", "var(--claro)"),
+      cifra(deHoy.length, "citas para hoy", "var(--azul)"), cifra(sinHacer(datos.pendientes) + sinHacer(datos.compras), "cosas de la casa", "var(--verde)"), cifra(datos.borradores.length, "borradores por enviar", "var(--rojo)"))];
+  if (modo === "demo") vista.push(verOrden(), verAcciones());
+  vista.push(el("div", { clase: "tres" },
+    el("div", { clase: "col" }, caja("Hoy", lista(deHoy.map(e => marca("a" + e.fecha + e.hora + e.texto, el("li", {}, el("b", {}, e.hora), el("span", { clase: "t" }, e.texto)))), "Sin citas para hoy.")),
+      caja("Próximas citas", lista(luego.map(e => marca("a" + e.fecha + e.hora + e.texto, el("li", {}, el("span", { clase: "t" }, e.texto, el("small", {}, new Date(e.fecha + "T12:00").toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" }) + ", " + e.hora))))), "Sin citas próximas."))),
+    el("div", { clase: "col" }, caja("Correos", lista(datos.correos.map(c => { const listo = datos.borradores.some(b => b.id === c.id); return el("li", {}, el("span", { clase: "t" }, c.quien, el("small", {}, c.asunto)), marca("c" + c.id + listo, el("span", { clase: "mini " + (listo ? "aprobada" : "rechazada") }, listo ? "Con borrador" : "Sin responder"))); }), "Sin correos.")),
+      caja("Borradores por enviar", datos.borradores.length ? datos.borradores.map(plegar("b")) : el("p", { clase: "suave" }, "Nada por enviar.")), caja("Documentos", datos.documentos.map(plegar("d")))),
+    el("div", { clase: "col" }, caja("Pendientes de la casa", lista(datos.pendientes.map(tarea("p")), "Todo hecho.")), caja("Compras", lista(datos.compras.map(tarea("m")), "La lista está vacía.")))));
+  if (modo === "carpeta") vista.splice(2, 0, el("p", { clase: "nota" }, "Este panel solo lee tu carpeta. Pide las cosas y aprueba los cambios en Claude; aquí aparecerán resaltados."));
+  vistos = ahora; return vista;
+}
+function verOrden() {
+  const campo = el("input", { placeholder: "Escribe lo que necesitas", ariaLabel: "Lo que necesitas", autocomplete: "off" });
+  const f = el("form", { id: "orden", onsubmit: e => { e.preventDefault(); if (campo.value.trim()) pedir(campo.value.trim()); } }, campo, el("button", { clase: "btn oro" }, "Pedir"));
+  const c = caja("Pídele algo a tu agente", f, el("div", { clase: "ideas" }, IDEAS.map(i => boton(i, () => pedir(i)))));
+  if (ultima) { const a = datos.acciones.find(a => a.id === ultima.accion);
+    c.lastChild.append(el("div", { id: "respuesta", role: "status" }, el("strong", {}, ultima.pedido), el("ul", { clase: "pasos" }, ultima.pasos.map(p => el("li", {}, p)), a && pasoFinal(a)),
+      ultima.texto && el("p", {}, ultima.texto), a?.estado === "porAprobar" && el("div", { style: "margin-top:12px" }, boton("Revisar y decidir", () => ir("accion:" + a.id), "oro")))); }
+  return c;
+}
+const pasoFinal = a => el("li", { clase: { porAprobar: "espera", rechazada: "no" }[a.estado] || "" }, { porAprobar: "Espera tu aprobación: ", aprobada: "Aprobado y hecho: ", rechazada: "Rechazado, no se hizo: " }[a.estado] + a.titulo[0].toLowerCase() + a.titulo.slice(1));
+function verAcciones() {
+  const cuerpo = el("tbody"), pintar = () => {
+    const filas = [...datos.acciones].reverse().filter(a => (!filtro.estado || a.estado === filtro.estado) && simple(a.titulo + a.modulo).includes(simple(filtro.texto)));
+    cuerpo.replaceChildren(...(filas.length ? filas.map(a => el("tr", {}, el("td", {}, a.titulo), el("td", { clase: "modulo suave" }, a.modulo), el("td", {}, sello(a.estado)), el("td", {}, boton(a.estado === "porAprobar" ? "Revisar" : "Ver", () => ir("accion:" + a.id), a.estado === "porAprobar" ? "oro" : ""))))
+      : [el("tr", {}, el("td", { colSpan: 4, clase: "suave" }, datos.acciones.length ? "Ninguna acción coincide." : "Aún no hay acciones. Pídele algo a tu agente."))])); };
+  const estado = el("select", { ariaLabel: "Estado", onchange: e => { filtro.estado = e.target.value; pintar(); } }, el("option", { value: "" }, "Todos los estados"), Object.entries(ESTADOS).map(([v, t]) => el("option", { value: v }, t))); estado.value = filtro.estado;
+  pintar();
+  return el("section", { clase: "caja" }, el("h2", {}, "Acciones del agente"), el("div", { clase: "dentro fila" }, el("input", { type: "search", placeholder: "Buscar una acción", ariaLabel: "Buscar una acción", value: filtro.texto, oninput: e => { filtro.texto = e.target.value; pintar(); } }), estado),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Acción"), el("th", { clase: "modulo" }, "Módulo"), el("th", {}, "Estado"), el("th", {}, "Decisión"))), cuerpo));
+}
+function verAccion(id) {
+  const a = datos.acciones.find(a => a.id === id); if (!a) return verPanel();
+  const abierta = a.estado === "porAprobar", nombres = { para: "Para", asunto: "Asunto", mensaje: "Mensaje", lista: "Lista", texto: "Qué agrega", cita: "Cita", fecha: "Fecha", hora: "Hora" };
+  const f = el("form", { onsubmit: e => { e.preventDefault(); decidir(a, true); } }, Object.entries(a.campos).map(([k, v]) => {
+    const props = { value: v, required: true, disabled: !abierta, oninput: e => { a.campos[k] = e.target.value; guardar(); } };
+    const campo = k === "lista" ? el("select", { disabled: !abierta, onchange: props.oninput }, el("option", { value: "compras" }, "Compras"), el("option", { value: "pendientes" }, "Pendientes")) : k === "mensaje" ? el("textarea", props) : el("input", { type: k === "fecha" ? "date" : k === "hora" ? "time" : "text", ...props });
+    if (k === "lista") campo.value = v; return el("label", {}, nombres[k], campo); }),
+    abierta ? el("div", { style: "display:flex;gap:10px" }, el("button", { clase: "btn oro" }, "Aprobar"), boton("Rechazar", () => decidir(a, false))) : el("p", { clase: "suave" }, a.estado === "aprobada" ? "La aprobaste. " + (a.modulo === "Correo" ? "La respuesta está en borradores; no se envió ningún correo." : "El cambio ya está en tu panel.") : "La rechazaste. No se cambió nada."));
+  const correo = datos.correos.find(c => c.id === a.correo);
+  return [el("div", { clase: "fila" }, el("div", {}, el("h1", {}, a.titulo), sello(a.estado)), boton("Volver al panel", () => ir("panel"))),
+    el("div", { clase: "dos" }, el("div", { clase: "col" }, caja("Lo que hizo el agente", el("ul", { clase: "pasos" }, a.pasos.map(p => el("li", {}, p)), pasoFinal(a))), correo && caja("Correo recibido", el("p", {}, el("strong", {}, correo.quien)), el("p", {}, correo.texto))), caja(abierta ? "Revisa, cambia lo que quieras y decide" : "Detalle", f))];
+}
+function pedir(pedido) {
+  const r = pensar(pedido); ultima = { pedido, pasos: r.pasos, texto: r.texto };
+  if (r.accion) { const a = { ...r.accion, id: datos.siguiente++, estado: "porAprobar", pasos: r.pasos }; datos.acciones.push(a); ultima.accion = a.id; }
+  guardar(); pintar();
+}
+function decidir(a, aprobar) { if (a.estado !== "porAprobar") return; a.estado = aprobar ? "aprobada" : "rechazada"; if (aprobar) ejecutar(a); guardar(); ir("panel"); }
+
+const ETAPAS = [
+  ["Mis reglas", "En la app de Claude, pestaña Code, abro una carpeta vacía y le cuento cómo quiero que trabaje.", "Antes de empezar, guarda mis preferencias en CLAUDE.md. Háblame en español, con mensajes cortos y sin palabras técnicas. Haz cada cambio por separado, para que yo apruebe o rechace el permiso. Nunca envíes un correo: deja la respuesta como borrador para que yo la revise. Si te falta un dato, pregúntame."],
+  ["El agente", "En modo Plan le describo el asistente. Primero pregunta y me enseña el plan.", "Quiero que esta carpeta sea mi asistente personal. Necesito agenda.md, compras.md y pendientes.md, y las carpetas correos, borradores y documentos. Usa archivos de texto sencillos y pon ejemplos inventados: dos correos y la garantía de una lavadora. En CLAUDE.md explica dónde está cada cosa y cómo usarla. Cuando te pregunte qué tengo para hoy, dame tres listas: citas, tareas de la casa y correos sin responder. Hazme las preguntas que necesites y enséñame el plan antes de crear nada."],
+  ["El portal", "Ahora le pido la parte visual, en un solo archivo.", "Crea un portal web en un solo archivo index.html, sin instalar nada. Fondo negro con dorado, elegante y fácil de leer. Empieza con una pantalla de entrada y luego un panel con cuatro cifras: por aprobar, citas de hoy, cosas de la casa y borradores. Añade un cuadro para pedirle algo al agente, una tabla de acciones con su estado y una pantalla para revisar, corregir, aprobar o rechazar cada acción. Será una demo pública: usa datos inventados y reglas fijas en lugar de IA, y dilo en la pantalla. En la entrada añade otra pestaña, Mi carpeta, que use showDirectoryPicker para leer los archivos de esta carpeta sin cambiarlos, los vuelva a leer cada dos segundos y resalte lo que acaba de cambiar."],
+  ["El candado", "Este ajuste hace que la app me pida permiso antes de cada cambio.", 'Crea el archivo .claude/settings.json con este contenido exacto, para que siempre me pidas permiso antes de cambiar algo:\n\n{"permissions": {"ask": ["Edit", "Write", "NotebookEdit", "Bash", "PowerShell", "mcp__*"]}}'],
+  ["La prueba", "Apruebo una acción, rechazo otra y compruebo qué cambió.", "Prepara una respuesta para Marta: sí voy el jueves."],
+  ["La publicación", "Subo la carpeta a GitHub y activo GitHub Pages en Settings, Pages. Así cualquiera puede abrir la demo.", null]];
+const verConstruccion = () => [el("div", {}, el("h1", {}, "Cómo se hizo, paso a paso"), el("p", { clase: "suave" }, "Copia cada frase y pégala en Claude Code. Tu resultado puede verse distinto; pídele los cambios que quieras.")),
+  ETAPAS.map(([t, d, frase], i) => el("section", { clase: "caja" }, el("div", { clase: "dentro etapa" }, el("b", {}, String(i + 1)), el("div", {}, el("h2", {}, t), el("p", { clase: "suave" }, d), frase && el("blockquote", {}, frase),
+    frase && boton("Copiar frase", async e => { const b = e.target; try { await navigator.clipboard.writeText(frase); b.textContent = "Copiada"; } catch { b.textContent = "Selecciónala y cópiala"; } setTimeout(() => b.textContent = "Copiar frase", 1800); })))))];
+
+function pintar() {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", ruta === b.dataset.ir));
+  $("vista").replaceChildren(...(ruta === "construccion" ? verConstruccion() : ruta.startsWith("accion:") ? verAccion(+ruta.split(":")[1]) : verPanel()).flat());
+}
+function ir(r) { ruta = r; pintar(); scrollTo(0, 0); }
+
+/* ---------- 5. Entrar y salir ---------- */
+function elegir(m, aviso) {
+  modo = m; $("modoDemo").setAttribute("aria-pressed", m === "demo"); $("modoCarpeta").setAttribute("aria-pressed", m === "carpeta");
+  $("entrar").textContent = m === "demo" ? "Probar la demo" : "Abrir mi carpeta";
+  $("notaModo").textContent = aviso || (m === "demo" ? "No necesitas cuenta ni contraseña. La demo usa datos inventados y respuestas de ejemplo, no IA real. No envía correos." : "Elige la carpeta de tu agente. El portal solo lee los archivos, y nada sale de tu computador. En Chrome y Edge se actualiza solo.");
+}
+function abrirPortal(chip) { $("chip").textContent = chip; $("reiniciar").hidden = modo !== "demo"; $("entrada").hidden = true; $("portal").hidden = false; ir("panel"); }
+function salir(aviso) { clearTimeout(reloj); carpeta = null; vistos = null; ultima = null; huella = ""; $("portal").hidden = true; $("entrada").hidden = false; elegir(modo, typeof aviso === "string" ? aviso : ""); }
+const problema = e => { if (e.name !== "AbortError") salir(e.message === "vacia" ? "Esa carpeta no tiene los archivos del agente. Elige la que contiene agenda.md." : "No pude leer la carpeta. Vuelve a abrirla."); };
+async function vigilar() {
+  const c = carpeta; if (!c) return;
+  try { const a = await leerCarpeta(c); if (c !== carpeta) return; const h = fechaISO() + JSON.stringify(Object.entries(a).sort());
+    if (h !== huella) { datos = entender(a); huella = h; if ($("portal").hidden) abrirPortal("● En vivo"); else if (ruta === "panel") pintar(); }
+    reloj = setTimeout(vigilar, 1500);
+  } catch (e) { problema(e); }
+}
+$("modoDemo").onclick = () => elegir("demo"); $("modoCarpeta").onclick = () => elegir("carpeta");
+$("entrar").onclick = async () => {
+  if (modo === "demo") {
+    try { datos = JSON.parse(localStorage.getItem(CLAVE)); } catch { datos = null; }
+    if (!datos?.acciones || !datos.siguiente) datos = ejemplo();
+    return abrirPortal("Demo sin IA real");
+  }
+  if (!window.showDirectoryPicker) return $("selector").click();
+  try { carpeta = await showDirectoryPicker({ mode: "read" }); await vigilar(); } catch (e) { problema(e); }
+};
+$("selector").onchange = async e => { try { datos = entender(await leerSeleccion(e.target.files)); abrirPortal("Leído a las " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })); } catch (x) { problema(x); } e.target.value = ""; };
+$("reiniciar").onclick = () => { datos = ejemplo(); vistos = null; ultima = null; filtro = { texto: "", estado: "" }; guardar(); ir("panel"); };
+$("salir").onclick = salir;
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => ir(b.dataset.ir));
+elegir("demo");
+</script>
+</body>
+</html>

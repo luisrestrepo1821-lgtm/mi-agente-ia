@@ -1,0 +1,1 @@
+Aquí guarda el agente las respuestas que prepara. Tú las revisas y las envías.
